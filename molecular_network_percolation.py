@@ -2,7 +2,7 @@
 """
 MOLECULAR NETWORK CONNECTIVITY AND PERIODIC PERCOLATION ANALYZER
 ==============================================================
-Version 2.1.0 (validation candidate)
+Version 1.0 
 
 Purpose
 -------
