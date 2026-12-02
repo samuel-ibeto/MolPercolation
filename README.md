@@ -26,15 +26,7 @@ Additional capabilities include orthorhombic and triclinic cells, partial period
 
 ## Installation
 
-Python 3.10 or newer is required. From the repository directory:
-
-```bash
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
+Python 3.10 or newer is required. 
 
 On an HPC system, an existing Python or Conda environment with the listed dependencies can be used instead. Supported topology and trajectory formats depend on the installed MDAnalysis version.
 
@@ -96,16 +88,40 @@ The output directory is relative to the current working directory unless an abso
 
 The script constructs up to three graphs: species 1, species 2, and the combined population. The combined graph includes both populations, including isolated nodes, and only the explicitly enabled pair types (`11`, `22`, `12`). Independent connectivity and species participation within a combined network are separate quantities.
 
+
+<img width="836" height="331" alt="image" src="https://github.com/user-attachments/assets/2b637ae5-6e85-428c-bb60-7d95a46db9b7" />
+
+**Figure.1** *Individual and combined molecular networks constructed
+from two molecular species and their permitted pairwise contacts.* 
+
 The LCC fraction is $f_{\mathrm{LCC}}=N_{\mathrm{LCC}}/N$. The second LCC uses the same denominator. A combined LCC can be large even if one species has weak independent connectivity.
 
 ### Periodic winding
 
-For an edge from node $i$ to node $j$ with integer lattice shift $\mathbf{n}_{ij}$, graph traversal assigns lattice coordinates $\mathbf{q}_j=\mathbf{q}_i+\mathbf{n}_{ij}$. Revisiting a node yields a winding residual:
+For an edge from node $i$ to node $j$ with integer lattice shift
+$\mathbf{n}_{ij}$, graph traversal assigns the lattice-image
+coordinate of an unvisited node as
 
-$$\mathbf{w}=\mathbf{q}_i+\mathbf{n}_{ij}-\mathbf{q}_j.$$
+$$
+\mathbf{q}_j = \mathbf{q}_i + \mathbf{n}_{ij}
+$$
 
-A nonzero residual indicates a genuine periodic cycle. Independent multidirectional winding requires the corresponding rank of projected winding vectors within one connected component. A single diagonal cycle is not equivalent to independent XY winding. Percolation probability is the fraction of analyzed frames that exhibit the specified wrapping state.
+When an already visited node is encountered, a winding residual
+is calculated as
 
+$$
+\mathbf{w} = \mathbf{q}_i + \mathbf{n}_{ij} - \mathbf{q}_j
+$$
+
+A nonzero winding vector ($\mathbf{w} \neq \mathbf{0}$)
+indicates that the connected component forms a periodically
+wrapping pathway through the simulation cell indicating a genuine periodic cycle. Independent multidirectional winding requires the corresponding rank of projected winding vectors within one connected component. A single diagonal cycle is not equivalent to independent XY winding. Percolation probability is the fraction of analyzed frames that exhibit the specified wrapping state.
+
+<img width="818" height="364" alt="image" src="https://github.com/user-attachments/assets/73cdc724-b2eb-4ce9-b6b4-917adaad5ff9" />
+
+**Figure 2.** *A large connected cluster is not necessarily a percolating
+network. True periodic percolation requires a nonzero lattice
+winding vector.*
 ### Robust network connectivity
 
 Both pruning metrics use the original node population as the denominator:
@@ -113,6 +129,28 @@ Both pruning metrics use the original node population as the denominator:
 $$P_k^{\mathrm{core/stub}}=\frac{N_{\mathrm{LCC},k}^{\mathrm{core/stub}}}{N_{\mathrm{original}}}.$$
 
 The k-core recursively removes nodes with fewer than $k$ remaining neighbors. The k-stub retains nodes with at least $k$ neighbors in the original network in a single pass. Consequently, $P_k^{\mathrm{core}}\leq P_k^{\mathrm{stub}}\leq f_{\mathrm{LCC}}$.
+
+<img width="819" height="454" alt="image" src="https://github.com/user-attachments/assets/334b42e8-4b99-4ee2-b717-d0de30b39945" />
+
+**Figure 3.** *Comparison of one-pass k-stub and recursive k-core pruning
+for k = 2. Both network strengths are normalized by the
+original number of nodes. Gray nodes represent removed nodes. The k-core removes an additional node after its remaining degree falls below two.*
+
+#### Directional and independent multidirectional wrapping 
+
+Directional wrapping occurs when a winding vector has a nonzero projection along a periodic lattice direction. However, simultaneous wrapping along multiple directions does not necessarily imply independent multidirectional percolation. For example, a winding vector $\mathbf{w}=(1,1,0)$ 
+indicates wrapping along both X and Y, but represents only one independent winding direction.
+
+Independent XY wrapping requires at least two linearly independent winding vectors in the XY projection within the same connected component. Similarly, independent XYZ wrapping requires three linearly independent winding vectors within a single connected component.
+
+<img width="813" height="346" alt="image" src="https://github.com/user-attachments/assets/d06835fa-0155-4327-8e23-f5edd20f3b75" />
+
+**Figure 4.** *Schematic illustration of directional and independent multidirectional wrapping under periodic boundary conditions.
+Left: unidirectional X wrapping with winding rank 1.
+Middle: diagonal wrapping along X and Y with winding rank 1.
+Right: independent XY wrapping with winding rank 2.
+Simultaneous directional wrapping does not necessarily establish
+independent multidirectional percolation.*
 
 ### Critical radius and cutoff sensitivity
 
